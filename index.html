@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KABAN Cloud - Hệ Thống Kho Lưu Trữ & Chia Sẻ File</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== THÔNG BÁO TOAST (MESSAGE BOX) ==================== -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== MÀN HÌNH XÁC THỰC (ĐĂNG NHẬP / ĐĂNG KÝ) ==================== -->
+    <div id="authView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-sky-100">
+        <div class="w-full max-w-md glass-panel rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden animate-slide-in">
+            <!-- Header Logo -->
+            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 p-7 text-center text-white relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10"></div>
+                <div class="absolute -left-6 -bottom-6 w-20 h-20 rounded-full bg-white/10"></div>
+                <div class="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">KABAN Cloud</h1>
+                <p class="text-indigo-100 text-sm mt-1">Kho lưu trữ & chia sẻ tài nguyên trực tuyến</p>
+            </div>
+
+            <!-- Tabs Chuyển đổi Đăng nhập / Đăng ký -->
+            <div class="p-6 sm:p-8">
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6">
+                    <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all">
+                        Đăng nhập
+                    </button>
+                    <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                        Tạo tài khoản
+                    </button>
+                </div>
+
+                <!-- FORM ĐĂNG NHẬP -->
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên đăng nhập</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="loginUsername" required placeholder="Nhập tên đăng nhập..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu..." 
+                                class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginEyeIcon')" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                <i id="loginEyeIcon" class="fa-solid fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Checkbox Ghi nhớ đăng nhập -->
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="inline-flex items-center cursor-pointer select-none group">
+                            <input type="checkbox" id="rememberMe" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            <span class="ml-2 text-sm text-slate-600 group-hover:text-slate-900 font-medium">Ghi nhớ đăng nhập</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 mt-2">
+                        <span>Đăng nhập vào kho</span>
+                        <i class="fa-solid fa-arrow-right text-sm"></i>
+                    </button>
+                </form>
+
+                <!-- FORM ĐĂNG KÝ -->
+                <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên tài khoản mới</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user-plus"></i>
+                            </span>
+                            <input type="text" id="regUsername" required minlength="3" placeholder="Ví dụ: nguyenvana" 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-key"></i>
+                            </span>
+                            <input type="password" id="regPassword" required minlength="4" placeholder="Tối thiểu 4 ký tự..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Xác nhận mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-check-double"></i>
+                            </span>
+                            <input type="password" id="regConfirmPassword" required minlength="4" placeholder="Nhập lại mật khẩu..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2 mt-2">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span>Tạo tài khoản & Đăng nhập</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MÀN HÌNH CHÍNH: KHO LƯU TRỮ FILE ==================== -->
+    <div id="dashboardView" class="hidden flex-1 flex flex-col">
+        <!-- Navbar trên cùng -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <!-- Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-sm">
+                        <i class="fa-solid fa-cloud text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg text-slate-900 tracking-tight">KABAN Cloud</span>
+                        <span class="hidden sm:inline-block text-xs text-slate-400 ml-2 border-l border-slate-200 pl-2">Kho Lưu Trữ Tài Nguyên</span>
+                    </div>
+                </div>
+
+                <!-- User Info & Logout -->
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-full">
+                        <div id="userAvatar" class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center uppercase">
+                            A
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="currentUserName" class="text-sm font-semibold text-slate-700 max-w-[100px] sm:max-w-[150px] truncate">admin</span>
+                            <span id="roleBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                <i class="fa-solid fa-crown mr-1 text-[10px]"></i>Admin
+                            </span>
+                        </div>
+                    </div>
+
+                    <button onclick="handleLogout()" title="Đăng xuất" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all text-sm font-medium flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span class="hidden sm:inline">Đăng xuất</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nội dung chính -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            
+            <!-- Banner Chào mừng & Thống kê nhanh -->
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-lg mb-8 relative overflow-hidden">
+                <div class="absolute right-0 top-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium mb-3">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Hệ thống lưu trữ trực tuyến đang hoạt động
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold">Kho Dữ Liệu & Chia Sẻ File</h2>
+                        <p id="welcomeSubtitle" class="text-slate-300 text-sm sm:text-base mt-1.5 max-w-2xl">
+                            Truy cập, xem trước và lấy đường dẫn tải xuống trực tiếp các tệp tin được chia sẻ bởi quản trị viên.
+                        </p>
+                    </div>
+
+                    <!-- Nút Upload dành riêng cho Admin -->
+                    <div id="adminActionPanel" class="hidden shrink-0">
+                        <button onclick="openUploadModal()" class="w-full sm:w-auto px-5 py-3.5 bg-indigo-500 hover:bg-indigo-400 active:scale-[0.98] text-white font-semibold rounded-2xl shadow-lg shadow-indigo-950/50 transition-all flex items-center justify-center gap-2.5 border border-indigo-400/30">
+                            <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                            <span>Upload File / Thêm Link</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Thống kê -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-6 border-t border-white/10">
+                    <div class="bg-white/5 rounded-2xl p-3.5">
+                        <div class="text-slate-400 text-xs">Tổng số tệp tin</div>
+                        <div id="statTotalFiles" class="text-xl sm:text-2xl font-bold mt-0.5">0</div>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-3.5">
+                        <div class="text-slate-400 text-xs">File tải trực tiếp</div>
+                        <div id="statLocalFiles" class="text-xl sm:text-2xl font-bold mt-0.5 text-sky-300">0</div>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-3.5">
+                        <div class="text-slate-400 text-xs">Liên kết ngoài</div>
+                        <div id="statLinkFiles" class="text-xl sm:text-2xl font-bold mt-0.5 text-emerald-300">0</div>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-3.5">
+                        <div class="text-slate-400 text-xs">Quyền truy cập</div>
+                        <div id="statUserRole" class="text-base sm:text-lg font-bold mt-1 text-amber-300">Quản trị viên</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh công cụ: Tìm kiếm & Lọc -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
+                <!-- Tìm kiếm -->
+                <div class="relative flex-1 max-w-md">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="renderFiles()" placeholder="Tìm kiếm tên file, mô tả..." 
+                        class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+                </div>
+
+                <!-- Bộ lọc loại file -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                    <button onclick="setFilter('all')" data-filter="all" class="filter-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition-all">
+                        Tất cả
+                    </button>
+                    <button onclick="setFilter('document')" data-filter="document" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                        <i class="fa-solid fa-file-lines mr-1 text-blue-500"></i>Tài liệu
+                    </button>
+                    <button onclick="setFilter('media')" data-filter="media" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                        <i class="fa-solid fa-photo-film mr-1 text-purple-500"></i>Ảnh / Video
+                    </button>
+                    <button onclick="setFilter('archive')" data-filter="archive" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                        <i class="fa-solid fa-file-zipper mr-1 text-amber-500"></i>Phần mềm / Nén
+                    </button>
+                    <button onclick="setFilter('link')" data-filter="link" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                        <i class="fa-solid fa-link mr-1 text-emerald-500"></i>Link chia sẻ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Danh sách File (Grid Cards) -->
+            <div id="filesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Các thẻ file sẽ được render bằng JavaScript -->
+            </div>
+
+            <!-- Trạng thái trống -->
+            <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Không tìm thấy tệp tin nào</h3>
+                <p class="text-slate-500 text-sm mt-1 max-w-md mx-auto">Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc. Nếu bạn là Admin, hãy tải lên tệp tin mới.</p>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <p>© 2026 KABAN Cloud Storage. Hệ thống lưu trữ & phân phối liên kết nội bộ.</p>
+                <p>Dữ liệu được lưu trữ an toàn trên trình duyệt (IndexedDB & LocalStorage).</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ==================== MODAL UPLOAD FILE / THÊM LINK (CHỈ ADMIN) ==================== -->
+    <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-800">Đăng tải File lên Kho Lưu Trữ</h3>
+                </div>
+                <button onclick="closeUploadModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <!-- Chọn phương thức upload -->
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+                    <button type="button" id="modeLocalBtn" onclick="switchUploadMode('local')" class="py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-laptop-file"></i> Tải file từ máy
+                    </button>
+                    <button type="button" id="modeLinkBtn" onclick="switchUploadMode('link')" class="py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-link"></i> Gắn Link chia sẻ
+                    </button>
+                </div>
+
+                <!-- FORM 1: UPLOAD FILE TỪ MÁY -->
+                <form id="localUploadForm" onsubmit="handleLocalFileUpload(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Chọn tệp từ thiết bị *</label>
+                        <div id="dropZone" onclick="document.getElementById('fileInput').click()" class="border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50/80 rounded-2xl p-6 text-center cursor-pointer transition-all">
+                            <input type="file" id="fileInput" class="hidden" onchange="onFileSelected(event)">
+                            <div class="w-12 h-12 bg-white rounded-xl shadow-sm text-indigo-600 flex items-center justify-center mx-auto mb-2.5 text-xl">
+                                <i class="fa-solid fa-file-arrow-up"></i>
+                            </div>
+                            <p id="selectedFileName" class="text-sm font-semibold text-slate-700">Nhấn để chọn file từ máy tính / điện thoại</p>
+                            <p id="selectedFileMeta" class="text-xs text-slate-400 mt-1">Hỗ trợ Ảnh, PDF, Word, Excel, ZIP, Video, TXT... (Tối đa 50MB)</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên hiển thị trên kho (Tùy chọn)</label>
+                        <input type="text" id="localCustomName" placeholder="Để trống sẽ tự động lấy tên gốc của file..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mô tả ngắn</label>
+                        <input type="text" id="localDescription" placeholder="Ví dụ: Tài liệu hướng dẫn sử dụng nội bộ..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy bỏ</button>
+                        <button type="submit" id="btnSubmitLocal" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-200 flex items-center gap-2">
+                            <i class="fa-solid fa-upload"></i> Đăng lên kho
+                        </button>
+                    </div>
+                </form>
+
+                <!-- FORM 2: GẮN LINK NGOÀI (GOOGLE DRIVE, MEDIAFIRE, URL...) -->
+                <form id="linkUploadForm" onsubmit="handleLinkUpload(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên File / Tài nguyên *</label>
+                        <input type="text" id="linkFileName" required placeholder="Ví dụ: Bộ cài đặt phần mềm KABAN Pro v2.4.zip" 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Đường dẫn URL đích (Link tải / Xem) *</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-globe"></i>
+                            </span>
+                            <input type="url" id="linkFileUrl" required placeholder="https://drive.google.com/..." 
+                                class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Phân loại</label>
+                            <select id="linkCategory" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                                <option value="link">Link chia sẻ (Cloud)</option>
+                                <option value="document">Tài liệu (PDF/Doc)</option>
+                                <option value="archive">Phần mềm / File nén</option>
+                                <option value="media">Hình ảnh / Video</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Dung lượng ước tính</label>
+                            <input type="text" id="linkFileSize" placeholder="Ví dụ: 125 MB" 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mô tả ngắn</label>
+                        <input type="text" id="linkDescription" placeholder="Ghi chú thêm về mật khẩu giải nén hoặc hướng dẫn..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy bỏ</button>
+                        <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-emerald-200 flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Lưu liên kết
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LẤY LINK & XEM / MỞ FILE ==================== -->
+    <div id="getLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-link"></i>
+                    <h3 class="font-bold">Liên kết truy cập tệp tin</h3>
+                </div>
+                <button onclick="closeGetLinkModal()" class="w-8 h-8 rounded-lg text-white/80 hover:text-white hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Thông tin file -->
+                <div class="flex items-start gap-3.5 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+                    <div id="modalFileIcon" class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-file"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h4 id="modalFileName" class="font-bold text-slate-900 text-sm sm:text-base break-words">Tên file</h4>
+                        <p id="modalFileMeta" class="text-xs text-slate-500 mt-1">Dung lượng • Ngày đăng</p>
+                    </div>
+                </div>
+
+                <!-- Hộp chứa Link & Nút Copy -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Đường dẫn liên kết trực tiếp</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="shareLinkInput" readonly 
+                            class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono text-slate-700 focus:outline-none select-all">
+                        <button onclick="copyShareLink()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-xl shrink-0 transition-all flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Khu vực xem trước nhanh (nếu là ảnh upload trực tiếp) -->
+                <div id="imagePreviewBox" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 max-h-56 flex items-center justify-center">
+                    <img id="imagePreviewEl" src="" alt="Preview" class="max-h-56 w-auto object-contain">
+                </div>
+
+                <!-- Nút hành động chính: Dẫn tới link / Tải file -->
+                <div class="pt-1 flex flex-col sm:flex-row gap-3">
+                    <button id="btnOpenDirectLink" onclick="executeOpenTargetLink()" class="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span id="btnOpenDirectText">Mở tới Link ngay</span>
+                    </button>
+                    <button onclick="closeGetLinkModal()" class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-all">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XÁC NHẬN XÓA FILE (THAY THẾ CONFIRM) ==================== -->
+    <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center animate-slide-in">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Xác nhận xóa tệp tin?</h3>
+            <p id="deleteFileNameText" class="text-sm text-slate-500 mt-1.5">Tệp tin này sẽ bị xóa vĩnh viễn khỏi kho lưu trữ.</p>
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="closeDeleteModal()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition-all">
+                    Hủy
+                </button>
+                <button onclick="confirmDeleteFile()" class="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-rose-200 transition-all">
+                    Xóa ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // ==========================================
+        // 1. CẤU HÌNH & KHỞI TẠO DỮ LIỆU HỆ THỐNG
+        // ==========================================
+        const STORAGE_KEYS = {
+            USERS: 'kaban_cloud_users_v1',
+            FILES: 'kaban_cloud_files_v1',
+            SESSION_LOCAL: 'kaban_cloud_auth_local',
+            SESSION_TEMP: 'kaban_cloud_auth_session'
+        };
+
+        // Tài khoản Admin mặc định theo yêu cầu
+        const DEFAULT_ADMIN = {
+            username: 'admin',
+            password: 'KABAN-123-KEY',
+            role: 'admin',
+            createdAt: new Date().toISOString()
+        };
+
+        // Dữ liệu file mẫu ban đầu để kho sinh động
+        const SAMPLE_FILES = [
+            {
+                id: 'sample_1',
+                name: 'Tài liệu Hướng dẫn Hệ thống KABAN Cloud.pdf',
+                type: 'link',
+                category: 'document',
+                url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                size: '1.2 MB',
+                description: 'Tài liệu PDF chuẩn hướng dẫn quy trình lưu trữ và chia sẻ liên kết.',
+                uploadedBy: 'admin',
+                createdAt: '09/12/2026 08:30'
+            },
+            {
+                id: 'sample_2',
+                name: 'Bộ Công Cụ Phát Triển Web & API (GitHub Repo)',
+                type: 'link',
+                category: 'archive',
+                url: 'https://github.com',
+                size: '48.5 MB',
+                description: 'Kho mã nguồn mở và các gói thư viện hỗ trợ triển khai dự án.',
+                uploadedBy: 'admin',
+                createdAt: '09/12/2026 10:15'
+            },
+            {
+                id: 'sample_3',
+                name: 'Hình nền Kiến trúc Cloud Server 4K.jpg',
+                type: 'link',
+                category: 'media',
+                url: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
+                size: '3.8 MB',
+                description: 'Hình ảnh minh họa hạ tầng đám mây độ phân giải cao.',
+                uploadedBy: 'admin',
+                createdAt: '09/12/2026 14:20'
+            }
+        ];
+
+        // Biến trạng thái toàn cục
+        let currentUser = null;
+        let currentFilter = 'all';
+        let activeModalFile = null;
+        let activeBlobUrl = null;
+        let fileIdToDelete = null;
+        let db = null; // IndexedDB instance để lưu file thật từ máy
+
+        // ==========================================
+        // 2. INDEXED-DB (LƯU TRỮ FILE THẬT BỀN VỮNG)
+        // ==========================================
+        function initIndexedDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) {
+                    resolve(null);
+                    return;
+                }
+                const request = indexedDB.open('KabanCloudFilesDB', 1);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains('blobs')) {
+                        database.createObjectStore('blobs', { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                request.onerror = () => resolve(null);
+            });
+        }
+
+        function saveBlobToDB(id, fileBlob, mimeType) {
+            return new Promise((resolve, reject) => {
+                if (!db) return reject('IndexedDB không khả dụng');
+                const tx = db.transaction(['blobs'], 'readwrite');
+                const store = tx.objectStore('blobs');
+                const req = store.put({ id, blob: fileBlob, mimeType });
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject('Lỗi lưu file vào bộ nhớ');
+            });
+        }
+
+        function getBlobFromDB(id) {
+            return new Promise((resolve) => {
+                if (!db) return resolve(null);
+                const tx = db.transaction(['blobs'], 'readonly');
+                const store = tx.objectStore('blobs');
+                const req = store.get(id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        function deleteBlobFromDB(id) {
+            if (!db) return;
+            const tx = db.transaction(['blobs'], 'readwrite');
+            tx.objectStore('blobs').delete(id);
+        }
+
+        // ==========================================
+        // 3. QUẢN LÝ DỮ LIỆU USERS & FILES
+        // ==========================================
+        function initSystemData() {
+            // Khởi tạo danh sách Users & đảm bảo tài khoản admin luôn tồn tại
+            let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+            const adminIndex = users.findIndex(u => u.username.toLowerCase() === 'admin');
+            if (adminIndex === -1) {
+                users.unshift(DEFAULT_ADMIN);
+            } else {
+                // Đảm bảo mật khẩu admin đúng theo cấu hình
+                users[adminIndex].password = DEFAULT_ADMIN.password;
+                users[adminIndex].role = 'admin';
+            }
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+            // Khởi tạo danh sách Files mẫu nếu chưa có
+            if (!localStorage.getItem(STORAGE_KEYS.FILES)) {
+                localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(SAMPLE_FILES));
+            }
+        }
+
+        function getUsers() {
+            return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+        }
+
+        function getFiles() {
+            return JSON.parse(localStorage.getItem(STORAGE_KEYS.FILES) || '[]');
+        }
+
+        function saveFiles(files) {
+            localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(files));
+        }
+
+        // ==========================================
+        // 4. HỆ THỐNG ĐĂNG NHẬP, ĐĂNG KÝ & GHI NHỚ
+        // ==========================================
+        function checkSavedSession() {
+            // Ưu tiên kiểm tra localStorage (Ghi nhớ đăng nhập) trước, sau đó đến sessionStorage
+            const rememberedUser = localStorage.getItem(STORAGE_KEYS.SESSION_LOCAL);
+            const tempUser = sessionStorage.getItem(STORAGE_KEYS.SESSION_TEMP);
+            const savedData = rememberedUser || tempUser;
+
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    const users = getUsers();
+                    const validUser = users.find(u => u.username === parsed.username);
+                    if (validUser) {
+                        currentUser = validUser;
+                        enterDashboard();
+                        return;
+                    }
+                } catch (e) {
+                    console.error('Lỗi khôi phục phiên:', e);
+                }
+            }
+            showAuthScreen();
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const tabLoginBtn = document.getElementById('tabLoginBtn');
+            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                tabLoginBtn.className = 'py-2.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all';
+                tabRegisterBtn.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                tabRegisterBtn.className = 'py-2.5 text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition-all';
+                tabLoginBtn.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            }
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const rememberMe = document.getElementById('rememberMe').checked;
+
+            const users = getUsers();
+            const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+
+            if (!user) {
+                showToast('Tên đăng nhập hoặc mật khẩu không chính xác!', 'error');
+                return;
+            }
+
+            currentUser = user;
+            const sessionPayload = JSON.stringify({ username: user.username, role: user.role });
+
+            // Xử lý nút Ghi nhớ đăng nhập
+            if (rememberMe) {
+                localStorage.setItem(STORAGE_KEYS.SESSION_LOCAL, sessionPayload);
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION_TEMP);
+            } else {
+                sessionStorage.setItem(STORAGE_KEYS.SESSION_TEMP, sessionPayload);
+                localStorage.removeItem(STORAGE_KEYS.SESSION_LOCAL);
+            }
+
+            showToast(`Chào mừng ${user.username} đăng nhập thành công!`, 'success');
+            enterDashboard();
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+            if (username.length < 3) {
+                showToast('Tên tài khoản phải có ít nhất 3 ký tự!', 'error');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showToast('Mật khẩu xác nhận không khớp!', 'error');
+                return;
+            }
+
+            const users = getUsers();
+            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast('Tên tài khoản này đã tồn tại, vui lòng chọn tên khác!', 'error');
+                return;
+            }
+
+            const newUser = {
+                username: username,
+                password: password,
+                role: 'member',
+                createdAt: new Date().toISOString()
+            };
+
+            users.push(newUser);
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+            // Tự động đăng nhập sau khi tạo tài khoản
+            currentUser = newUser;
+            localStorage.setItem(STORAGE_KEYS.SESSION_LOCAL, JSON.stringify({ username: newUser.username, role: newUser.role }));
+
+            document.getElementById('registerForm').reset();
+            showToast('Tạo tài khoản thành công! Đang vào kho lưu trữ...', 'success');
+            enterDashboard();
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem(STORAGE_KEYS.SESSION_LOCAL);
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION_TEMP);
+            document.getElementById('loginForm').reset();
+            document.getElementById('rememberMe').checked = true;
+            showToast('Đã đăng xuất khỏi hệ thống.', 'info');
+            showAuthScreen();
+        }
+
+        function showAuthScreen() {
+            document.getElementById('authView').classList.remove('hidden');
+            document.getElementById('dashboardView').classList.add('hidden');
+        }
+
+        function enterDashboard() {
+            document.getElementById('authView').classList.add('hidden');
+            document.getElementById('dashboardView').classList.remove('hidden');
+
+            // Cập nhật thông tin người dùng trên Navbar
+            document.getElementById('currentUserName').textContent = currentUser.username;
+            document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+
+            const roleBadge = document.getElementById('roleBadge');
+            const adminActionPanel = document.getElementById('adminActionPanel');
+            const statUserRole = document.getElementById('statUserRole');
+            const welcomeSubtitle = document.getElementById('welcomeSubtitle');
+
+            if (currentUser.role === 'admin') {
+                roleBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                roleBadge.innerHTML = '<i class="fa-solid fa-crown mr-1 text-[10px]"></i>Admin';
+                adminActionPanel.classList.remove('hidden');
+                statUserRole.textContent = 'Quản trị viên (Full)';
+                statUserRole.className = 'text-base sm:text-lg font-bold mt-1 text-amber-300';
+                welcomeSubtitle.textContent = 'Bạn đang đăng nhập với quyền Quản trị viên. Bạn có thể tải file mới lên kho, gắn link chia sẻ hoặc quản lý các tệp hiện có.';
+            } else {
+                roleBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200';
+                roleBadge.innerHTML = '<i class="fa-solid fa-user mr-1 text-[10px]"></i>Thành viên';
+                adminActionPanel.classList.add('hidden');
+                statUserRole.textContent = 'Thành viên (Xem & Tải)';
+                statUserRole.className = 'text-base sm:text-lg font-bold mt-1 text-sky-300';
+                welcomeSubtitle.textContent = 'Chào mừng thành viên! Bạn có thể tìm kiếm, xem thông tin và bấm "Lấy Link" để truy cập các tài nguyên do Admin chia sẻ.';
+            }
+
+            renderFiles();
+        }
+
+        // ==========================================
+        // 5. HIỂN THỊ DANH SÁCH FILE & BỘ LỌC
+        // ==========================================
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition-all';
+                } else {
+                    btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all';
+                }
+            });
+            renderFiles();
+        }
+
+        function getCategoryVisuals(category, fileName = '') {
+            const ext = fileName.split('.').pop().toLowerCase();
+            if (category === 'media' || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov'].includes(ext)) {
+                return { icon: 'fa-photo-film', bg: 'bg-purple-100', text: 'text-purple-600', label: 'Hình ảnh / Media' };
+            }
+            if (category === 'archive' || ['zip', 'rar', '7z', 'exe', 'apk'].includes(ext)) {
+                return { icon: 'fa-file-zipper', bg: 'bg-amber-100', text: 'text-amber-600', label: 'Gói nén / Phần mềm' };
+            }
+            if (category === 'document' || ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'txt'].includes(ext)) {
+                return { icon: 'fa-file-lines', bg: 'bg-blue-100', text: 'text-blue-600', label: 'Tài liệu' };
+            }
+            return { icon: 'fa-link', bg: 'bg-emerald-100', text: 'text-emerald-600', label: 'Liên kết chia sẻ' };
+        }
+
+        function renderFiles() {
+            const allFiles = getFiles();
+            const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            // Cập nhật thống kê
+            document.getElementById('statTotalFiles').textContent = allFiles.length;
+            document.getElementById('statLocalFiles').textContent = allFiles.filter(f => f.type === 'local').length;
+            document.getElementById('statLinkFiles').textContent = allFiles.filter(f => f.type === 'link').length;
+
+            // Lọc dữ liệu
+            const filtered = allFiles.filter(file => {
+                const matchesSearch = file.name.toLowerCase().includes(searchQuery) || 
+                                      (file.description && file.description.toLowerCase().includes(searchQuery));
+                const matchesFilter = currentFilter === 'all' || file.category === currentFilter;
+                return matchesSearch && matchesFilter;
+            });
+
+            const grid = document.getElementById('filesGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            grid.innerHTML = filtered.map(file => {
+                const visual = getCategoryVisuals(file.category, file.name);
+                const sourceBadge = file.type === 'local' 
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200/70"><i class="fa-solid fa-hard-drive text-[9px]"></i> File lưu trữ</span>`
+                    : `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Link ngoài</span>`;
+
+                const deleteBtn = isAdmin 
+                    ? `<button onclick="openDeleteModal('${file.id}')" title="Xóa tệp này" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                           <i class="fa-solid fa-trash-can text-sm"></i>
+                       </button>`
+                    : '';
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between group animate-slide-in">
+                        <div>
+                            <!-- Top Row: Icon + Badges + Delete -->
+                            <div class="flex items-start justify-between gap-3 mb-3.5">
+                                <div class="w-12 h-12 rounded-2xl ${visual.bg} ${visual.text} flex items-center justify-center text-xl shrink-0 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid ${visual.icon}"></i>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                                    ${sourceBadge}
+                                    ${deleteBtn}
+                                </div>
+                            </div>
+
+                            <!-- File Title -->
+                            <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2 mb-1.5 group-hover:text-indigo-600 transition-colors" title="${escapeHTML(file.name)}">
+                                ${escapeHTML(file.name)}
+                            </h3>
+
+                            <!-- Description -->
+                            <p class="text-xs text-slate-500 line-clamp-2 mb-4 min-h-[2rem]">
+                                ${escapeHTML(file.description || 'Không có mô tả chi tiết cho tệp tin này.')}
+                            </p>
+                        </div>
+
+                        <div>
+                            <!-- Meta Info -->
+                            <div class="flex items-center justify-between text-[11px] text-slate-400 pb-3.5 mb-3.5 border-b border-slate-100">
+                                <span class="font-medium text-slate-600"><i class="fa-solid fa-weight-hanging mr-1 text-slate-400"></i>${escapeHTML(file.size || 'N/A')}</span>
+                                <span><i class="fa-regular fa-clock mr-1"></i>${escapeHTML(file.createdAt)}</span>
+                            </div>
+
+                            <!-- Action Buttons: Lấy Link & Mở Trực Tiếp -->
+                            <div class="grid grid-cols-5 gap-2">
+                                <button onclick="openGetLinkModal('${file.id}')" class="col-span-3 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold rounded-xl shadow-sm shadow-indigo-100 transition-all flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-link"></i>
+                                    <span>Lấy Link</span>
+                                </button>
+                                <button onclick="quickOpenFile('${file.id}')" class="col-span-2 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5" title="Mở trực tiếp ngay">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                    <span>Mở</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. TÍNH NĂNG UPLOAD FILE (CHỈ ADMIN)
+        // ==========================================
+        function openUploadModal() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Chỉ tài khoản Admin mới có quyền tải tệp lên!', 'error');
+                return;
+            }
+            document.getElementById('localUploadForm').reset();
+            document.getElementById('linkUploadForm').reset();
+            document.getElementById('selectedFileName').textContent = 'Nhấn để chọn file từ máy tính / điện thoại';
+            document.getElementById('selectedFileMeta').textContent = 'Hỗ trợ Ảnh, PDF, Word, Excel, ZIP, Video, TXT... (Tối đa 50MB)';
+            switchUploadMode('local');
+
+            const modal = document.getElementById('uploadModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById('uploadModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchUploadMode(mode) {
+            const localForm = document.getElementById('localUploadForm');
+            const linkForm = document.getElementById('linkUploadForm');
+            const localBtn = document.getElementById('modeLocalBtn');
+            const linkBtn = document.getElementById('modeLinkBtn');
+
+            if (mode === 'local') {
+                localForm.classList.remove('hidden');
+                linkForm.classList.add('hidden');
+                localBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-1.5';
+                linkBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+            } else {
+                localForm.classList.add('hidden');
+                linkForm.classList.remove('hidden');
+                linkBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition-all flex items-center justify-center gap-1.5';
+                localBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+            }
+        }
+
+        function onFileSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('selectedFileName').textContent = file.name;
+            document.getElementById('selectedFileMeta').textContent = `Dung lượng: ${formatBytes(file.size)} • Định dạng: ${file.type || 'Tệp nhị phân'}`;
+        }
+
+        function detectCategoryFromFile(fileName, mimeType = '') {
+            const ext = fileName.split('.').pop().toLowerCase();
+            if (mimeType.startsWith('image/') || mimeType.startsWith('video/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov'].includes(ext)) {
+                return 'media';
+            }
+            if (['zip', 'rar', '7z', 'tar', 'gz', 'exe', 'apk', 'dmg'].includes(ext)) {
+                return 'archive';
+            }
+            return 'document';
+        }
+
+        async function handleLocalFileUpload(event) {
+            event.preventDefault();
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showToast('Vui lòng chọn một tệp tin từ thiết bị của bạn!', 'error');
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                showToast('Tệp tin vượt quá giới hạn 50MB trên trình duyệt!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmitLocal');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải lên...';
+
+            try {
+                const fileId = 'file_' + Date.now();
+                await saveBlobToDB(fileId, file, file.type);
+
+                const customName = document.getElementById('localCustomName').value.trim();
+                const finalName = customName || file.name;
+                const description = document.getElementById('localDescription').value.trim();
+
+                const newFileRecord = {
+                    id: fileId,
+                    name: finalName,
+                    originalName: file.name,
+                    type: 'local',
+                    category: detectCategoryFromFile(file.name, file.type),
+                    mimeType: file.type,
+                    size: formatBytes(file.size),
+                    description: description || `Tệp tin được tải lên trực tiếp (${file.name})`,
+                    uploadedBy: currentUser.username,
+                    createdAt: getFormattedNow()
+                };
+
+                const files = getFiles();
+                files.unshift(newFileRecord);
+                saveFiles(files);
+
+                closeUploadModal();
+                renderFiles();
+                showToast('Đã tải tệp lên kho lưu trữ thành công!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Có lỗi xảy ra khi lưu tệp tin!', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-upload"></i> Đăng lên kho';
+            }
+        }
+
+        function handleLinkUpload(event) {
+            event.preventDefault();
+            const name = document.getElementById('linkFileName').value.trim();
+            const url = document.getElementById('linkFileUrl').value.trim();
+            const category = document.getElementById('linkCategory').value;
+            const size = document.getElementById('linkFileSize').value.trim() || 'Liên kết Web';
+            const description = document.getElementById('linkDescription').value.trim();
+
+            const newLinkRecord = {
+                id: 'link_' + Date.now(),
+                name: name,
+                type: 'link',
+                category: category,
+                url: url,
+                size: size,
+                description: description || 'Liên kết chia sẻ tài nguyên trực tuyến.',
+                uploadedBy: currentUser.username,
+                createdAt: getFormattedNow()
+            };
+
+            const files = getFiles();
+            files.unshift(newLinkRecord);
+            saveFiles(files);
+
+            closeUploadModal();
+            renderFiles();
+            showToast('Đã thêm liên kết file vào kho thành công!', 'success');
+        }
+
+        // ==========================================
+        // 7. TÍNH NĂNG LẤY LINK & MỞ TỚI FILE
+        // ==========================================
+        async function openGetLinkModal(fileId) {
+            const files = getFiles();
+            const file = files.find(f => f.id === fileId);
+            if (!file) return;
+
+            activeModalFile = file;
+            if (activeBlobUrl) {
+                URL.revokeObjectURL(activeBlobUrl);
+                activeBlobUrl = null;
+            }
+
+            const visual = getCategoryVisuals(file.category, file.name);
+            const iconBox = document.getElementById('modalFileIcon');
+            iconBox.className = `w-12 h-12 rounded-xl ${visual.bg} ${visual.text} flex items-center justify-center text-xl shrink-0`;
+            iconBox.innerHTML = `<i class="fa-solid ${visual.icon}"></i>`;
+
+            document.getElementById('modalFileName').textContent = file.name;
+            document.getElementById('modalFileMeta').textContent = `${file.size} • Đăng bởi ${file.uploadedBy} (${file.createdAt})`;
+
+            const shareInput = document.getElementById('shareLinkInput');
+            const previewBox = document.getElementById('imagePreviewBox');
+            const previewImg = document.getElementById('imagePreviewEl');
+            const openBtnText = document.getElementById('btnOpenDirectText');
+
+            previewBox.classList.add('hidden');
+
+            if (file.type === 'link') {
+                // Nếu là link ngoài admin đã gắn
+                shareInput.value = file.url;
+                openBtnText.textContent = 'Mở tới Link ngay';
+
+                if (file.category === 'media' && /\.(jpg|jpeg|png|gif|webp)/i.test(file.url)) {
+                    previewImg.src = file.url;
+                    previewBox.classList.remove('hidden');
+                }
+            } else {
+                // Nếu là file thật admin up từ máy -> Tạo Blob URL thực tế
+                const record = await getBlobFromDB(file.id);
+                if (record && record.blob) {
+                    activeBlobUrl = URL.createObjectURL(record.blob);
+                    shareInput.value = activeBlobUrl;
+                    openBtnText.textContent = 'Mở xem / Tải file ngay';
+
+                    if (record.mimeType && record.mimeType.startsWith('image/')) {
+                        previewImg.src = activeBlobUrl;
+                        previewBox.classList.remove('hidden');
+                    }
+                } else {
+                    shareInput.value = window.location.href + '#file=' + file.id;
+                    openBtnText.textContent = 'Không tìm thấy dữ liệu file';
+                }
+            }
+
+            const modal = document.getElementById('getLinkModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGetLinkModal() {
+            const modal = document.getElementById('getLinkModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('shareLinkInput');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép đường dẫn liên kết vào bộ nhớ tạm!', 'success');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng bôi đen và copy!', 'error');
+            }
+        }
+
+        function executeOpenTargetLink() {
+            if (!activeModalFile) return;
+
+            if (activeModalFile.type === 'link') {
+                window.open(activeModalFile.url, '_blank', 'noopener,noreferrer');
+                showToast('Đang chuyển hướng tới đường dẫn đích...', 'info');
+            } else if (activeBlobUrl) {
+                // Mở tab mới hiển thị file (PDF, Ảnh, Text...) hoặc kích hoạt tải xuống
+                const newTab = window.open(activeBlobUrl, '_blank');
+                if (!newTab) {
+                    // Fallback tải xuống trực tiếp nếu trình duyệt chặn popup
+                    const a = document.createElement('a');
+                    a.href = activeBlobUrl;
+                    a.download = activeModalFile.originalName || activeModalFile.name;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+                showToast('Đang mở tệp tin đã tải lên!', 'success');
+            } else {
+                showToast('Dữ liệu tệp không còn tồn tại trong bộ nhớ trình duyệt.', 'error');
+            }
+        }
+
+        // Bấm nút "Mở" nhanh trên thẻ card
+        async function quickOpenFile(fileId) {
+            const files = getFiles();
+            const file = files.find(f => f.id === fileId);
+            if (!file) return;
+
+            if (file.type === 'link') {
+                window.open(file.url, '_blank', 'noopener,noreferrer');
+                showToast('Đang mở liên kết...', 'info');
+            } else {
+                const record = await getBlobFromDB(file.id);
+                if (record && record.blob) {
+                    const url = URL.createObjectURL(record.blob);
+                    window.open(url, '_blank');
+                    showToast('Đang mở tệp tin...', 'success');
+                } else {
+                    showToast('Không tìm thấy dữ liệu tệp trên trình duyệt này.', 'error');
+                }
+            }
+        }
+
+        // ==========================================
+        // 8. XÓA FILE (CHỈ ADMIN)
+        // ==========================================
+        function openDeleteModal(fileId) {
+            const files = getFiles();
+            const file = files.find(f => f.id === fileId);
+            if (!file) return;
+
+            fileIdToDelete = fileId;
+            document.getElementById('deleteFileNameText').textContent = `Bạn có chắc muốn xóa "${file.name}" khỏi kho lưu trữ?`;
+            const modal = document.getElementById('deleteConfirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            fileIdToDelete = null;
+            const modal = document.getElementById('deleteConfirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteFile() {
+            if (!fileIdToDelete) return;
+            let files = getFiles();
+            const target = files.find(f => f.id === fileIdToDelete);
+
+            if (target && target.type === 'local') {
+                deleteBlobFromDB(target.id);
+            }
+
+            files = files.filter(f => f.id !== fileIdToDelete);
+            saveFiles(files);
+
+            closeDeleteModal();
+            renderFiles();
+            showToast('Đã xóa tệp tin khỏi kho lưu trữ.', 'info');
+        }
+
+        // ==========================================
+        // 9. TIỆN ÍCH HỖ TRỢ (TOAST, FORMAT...)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: { bg: 'bg-emerald-600', icon: 'fa-circle-check' },
+                error: { bg: 'bg-rose-600', icon: 'fa-circle-exclamation' },
+                info: { bg: 'bg-slate-800', icon: 'fa-circle-info' }
+            };
+            const currentStyle = styles[type] || styles.info;
+
+            toast.className = `${currentStyle.bg} text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-sm font-medium pointer-events-auto animate-slide-in`;
+            toast.innerHTML = `
+                <i class="fa-solid ${currentStyle.icon} text-base shrink-0"></i>
+                <span class="flex-1">${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function formatBytes(bytes, decimals = 1) {
+            if (!+bytes) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+        }
+
+        function getFormattedNow() {
+            const now = new Date();
+            const pad = (n) => n.toString().padStart(2, '0');
+            return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        // Khởi chạy ứng dụng khi tải trang xong
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initIndexedDB();
+            initSystemData();
+            checkSavedSession();
+        });
+    </script>
+</body>
+</html>
